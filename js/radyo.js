@@ -99,8 +99,7 @@
     S.tr.forEach(function (s) { if (s.il) c[s.il] = (c[s.il] || 0) + 1; });
     var sel = $('tr-il');
     sel.innerHTML = '<option value="">Tüm iller (' + S.tr.length + ')</option>' +
-      IL.filter(function (n) { return c[n]; }).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
-    Array.prototype.forEach.call(sel.options, function (o) { if (o.value) o.textContent = o.value + ' (' + c[o.value] + ')'; });
+      IL.filter(function (n) { return c[n]; }).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + ' (' + c[n] + ')</option>'; }).join('');
   }
 
   /* ---------- views ---------- */
