@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radyo | Afşın Göktürk Babaoğlu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/radyo.css">
+</head>
+<body class="radio-page">
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html">AGB<span>.</span></a>
+    <ul>
+      <li><a href="akvaryum.html">🐠 Akvaryum</a></li>
+      <li><a href="studyo.html">Stüdyo</a></li>
+      <li><a href="index.html">Portfolyo</a></li>
+      <li><a class="radio-link active" href="radyo.html">Radyo</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap">
+  <!-- receiver -->
+  <section class="receiver" aria-label="Radyo alıcısı">
+    <div class="display">
+      <div class="ch" id="ch">--</div>
+      <div class="info">
+        <div class="row1"><span class="led" id="led"></span><span id="status">Hazır</span><span class="src" id="src"></span></div>
+        <div class="name" id="name">İstasyon seçin</div>
+        <div class="meta" id="meta">Listeden bir istasyona tıklayın ya da 1-9 tuşlarıyla kanal numarası girin</div>
+      </div>
+      <img class="logo" id="logo" alt="" referrerpolicy="no-referrer">
+    </div>
+    <div class="controls">
+      <button class="ctl" id="prev" title="Önceki kanal (↑ / PageUp)">CH −</button>
+      <button class="ctl play" id="play" title="Çal / durdur (Boşluk)" aria-label="Çal">
+        <svg viewBox="0 0 24 24" class="i-play"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+        <svg viewBox="0 0 24 24" class="i-stop"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>
+      </button>
+      <button class="ctl" id="next" title="Sonraki kanal (↓ / PageDown)">CH +</button>
+      <button class="ctl star" id="fav" title="Listeme ekle / çıkar (F)">☆</button>
+      <label class="vol"><span>SES</span><input type="range" id="vol" min="0" max="100" value="80"></label>
+    </div>
+  </section>
+
+  <!-- browser -->
+  <section class="browser">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="liste" class="on">Listem</button>
+      <button role="tab" data-tab="tr">Türkiye</button>
+      <button role="tab" data-tab="dunya">Dünya</button>
+    </div>
+
+    <div class="filters" id="f-liste">
+      <p class="hint">Kendi kanal listen. ☆ ile istasyon ekle, ▲▼ ile sırala. Numaralar alıcıdaki kanal numaralarıdır.</p>
+    </div>
+    <div class="filters" id="f-tr" hidden>
+      <input type="search" id="tr-q" placeholder="İstasyon, tür ya da şehir ara…">
+      <select id="tr-il"><option value="">Tüm iller</option></select>
+      <select id="tr-sort">
+        <option value="pop">En çok dinlenen</option>
+        <option value="ad">A → Z</option>
+      </select>
+    </div>
+    <div class="filters" id="f-dunya" hidden>
+      <input type="search" id="w-q" placeholder="İstasyon adı…">
+      <select id="w-tag">
+        <option value="">Tüm türler</option>
+        <option>pop</option><option>rock</option><option>jazz</option><option>classical</option>
+        <option>electronic</option><option>lofi</option><option>chillout</option><option>news</option>
+        <option>talk</option><option>hiphop</option><option>metal</option><option>blues</option>
+        <option>reggae</option><option>country</option><option>ambient</option><option>soundtrack</option>
+      </select>
+      <select id="w-cc">
+        <option value="">Tüm ülkeler</option>
+        <option value="US">ABD</option><option value="GB">Birleşik Krallık</option><option value="DE">Almanya</option>
+        <option value="FR">Fransa</option><option value="IT">İtalya</option><option value="ES">İspanya</option>
+        <option value="NL">Hollanda</option><option value="GR">Yunanistan</option><option value="AZ">Azerbaycan</option>
+        <option value="CY">Kıbrıs</option><option value="RU">Rusya</option><option value="JP">Japonya</option>
+        <option value="BR">Brezilya</option><option value="CA">Kanada</option><option value="AU">Avustralya</option>
+      </select>
+      <button class="go" id="w-go">Ara</button>
+    </div>
+
+    <div class="count" id="count"></div>
+    <ol class="list" id="list"></ol>
+  </section>
+
+  <p class="credit">İstasyon verileri <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> topluluk veritabanından gelir. Yayınlar ilgili radyolara aittir.</p>
+</main>
+
+<audio id="audio" preload="none"></audio>
+<script src="vendor/hls.light.min.js"></script>
+<script src="js/radyo.js"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Akvaryum | Afşın Göktürk Babaoğlu</title>
+<meta name="description" content="Kendi akvaryumunu kur: bitkileri yerleştir, balık, karides ve salyangoz seç, yaşam döngülerini izle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b3a4e; font-family: "DM Sans", system-ui, sans-serif; color: #eaf6f2; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  canvas.place { cursor: copy; } canvas.grab { cursor: grab; } canvas.grabbing { cursor: grabbing; } canvas.pointer { cursor: pointer; }
+  .glass { background: rgba(8, 28, 38, .62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(200, 255, 240, .12); box-shadow: 0 8px 30px rgba(0, 0, 0, .25); }
+  button { font-family: inherit; }
+
+  header { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; z-index: 10; }
+  header > * { pointer-events: auto; }
+  .brand { font: 700 18px "Space Grotesk", sans-serif; color: #eaf6f2; text-decoration: none; padding: 8px 14px; border-radius: 999px; }
+  .brand span { color: #ff9a5a; }
+  nav { display: flex; gap: 4px; padding: 4px; border-radius: 999px; }
+  nav a { color: #cfe7e0; text-decoration: none; font-size: 14.5px; padding: 7px 14px; border-radius: 999px; }
+  nav a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+  nav a.on { background: rgba(255, 255, 255, .12); color: #fff; }
+  nav a.cta { background: #ff8a3d; color: #1b1008; font-weight: 700; }
+
+  /* HUD */
+  #hud { position: fixed; top: 64px; left: 16px; width: 272px; padding: 10px 12px; border-radius: 14px; z-index: 10; font-size: 12.5px; }
+  .date { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .date b { font: 700 14px "Space Grotesk", sans-serif; }
+  .spd { display: flex; gap: 2px; background: rgba(0, 0, 0, .25); border-radius: 8px; padding: 2px; }
+  .spd button { border: 0; background: transparent; color: #cfe7e0; font: 600 11px "JetBrains Mono", monospace; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .spd button.on { background: #ff8a3d; color: #1b1008; }
+  .meter { display: grid; grid-template-columns: 98px 1fr 34px; white-space: nowrap; align-items: center; gap: 6px; margin: 4px 0; color: #bcd9d1; }
+  .meter i { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; display: block; }
+  .meter i b { display: block; height: 100%; border-radius: 4px; transition: width .4s, background .4s; }
+  .meter em { font: 600 11px "JetBrains Mono", monospace; font-style: normal; text-align: right; color: #eaf6f2; }
+  .counts { margin-top: 6px; color: #9cc7bb; font: 500 11.5px "JetBrains Mono", monospace; }
+  .warn { margin-top: 6px; color: #ffcf8a; font-size: 12px; line-height: 1.35; }
+  .warn:empty { display: none; }
+
+  /* bottom bar */
+  #bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 16px; z-index: 10; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 150px); }
+  .seg { display: flex; gap: 2px; background: rgba(0, 0, 0, .22); border-radius: 11px; padding: 2px; }
+  .seg .lbl { font: 500 10.5px "JetBrains Mono", monospace; color: #8fb9ae; text-transform: uppercase; letter-spacing: 1px; padding: 0 6px 0 8px; align-self: center; }
+  #bar button { border: 0; background: transparent; color: #d7eee8; font: 500 13.5px "DM Sans", sans-serif; padding: 7px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+  #bar button:hover { background: rgba(255, 255, 255, .08); }
+  #bar button.on { background: rgba(255, 255, 255, .17); color: #fff; }
+  #bar .sep { width: 1px; height: 22px; background: rgba(255, 255, 255, .12); }
+  .wrap-pop { position: relative; }
+  .pop { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); border-radius: 16px; padding: 10px; z-index: 12; width: 250px; }
+  .pop[hidden] { display: none; }
+  .pop h5, #drawer h5 { margin: 2px 4px 8px; font: 700 11px "JetBrains Mono", monospace; letter-spacing: 1.2px; text-transform: uppercase; color: #8fb9ae; }
+  .pop label { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; font-size: 13px; color: #cfe7e0; padding: 5px 4px; }
+  .pop input { accent-color: #ff8a3d; width: 100%; }
+  .pop .note { font-size: 12px; color: #8fb9ae; margin: 8px 4px 2px; }
+  #snd-on { width: 100%; margin-bottom: 6px; background: #ff8a3d !important; color: #1b1008 !important; font-weight: 700 !important; }
+
+  /* drawer */
+  #drawer { position: fixed; top: 64px; right: 16px; bottom: 76px; width: 370px; border-radius: 18px; z-index: 11; display: flex; flex-direction: column; overflow: hidden; }
+  #drawer[hidden] { display: none; }
+  #drawer .x { position: absolute; top: 8px; right: 8px; border: 0; background: rgba(255, 255, 255, .08); color: #eaf6f2; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; z-index: 2; }
+  #dr { overflow: auto; padding: 14px; flex: 1; }
+  #dr h3 { font: 700 18px "Space Grotesk", sans-serif; margin: 0 30px 4px 0; }
+  #dr p.sub { color: #9cc7bb; font-size: 12.5px; margin: 0 0 10px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tabs button { border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: #d7eee8; padding: 6px 11px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+  .tabs button.on { background: #eaf6f2; color: #0b2a33; border-color: #eaf6f2; font-weight: 700; }
+  .cards { display: grid; gap: 8px; }
+  .cards.two { grid-template-columns: 1fr 1fr; }
+  .card { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; padding: 10px; cursor: default; }
+  .card.pick { cursor: pointer; }
+  .card.pick:hover { background: rgba(255, 255, 255, .1); }
+  .card.on { border-color: #ff8a3d; background: rgba(255, 138, 61, .12); }
+  .card .t { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .card .t span { font-size: 18px; }
+  .card .t em { margin-left: auto; font: 600 11px "JetBrains Mono", monospace; color: #8fb9ae; font-style: normal; }
+  .card .i { font-size: 12px; color: #a8cbc1; margin: 5px 0 0; line-height: 1.4; }
+  .card .w { font-size: 12px; color: #ffcf8a; margin: 5px 0 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .facts span { font: 500 10.5px "JetBrains Mono", monospace; background: rgba(0, 0, 0, .25); padding: 2px 6px; border-radius: 5px; color: #cfe7e0; }
+  .sw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .2); cursor: pointer; padding: 0; }
+  .sw button.on { border-color: #fff; transform: scale(1.15); }
+  .vname { font-size: 11.5px; color: #cfe7e0; margin-top: 4px; }
+  .buy { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .btn { border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .07); color: #eaf6f2; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-size: 12.5px; }
+  .btn:hover { background: rgba(255, 255, 255, .15); }
+  .btn.pri { background: #ff8a3d; border-color: #ff8a3d; color: #1b1008; font-weight: 700; }
+  .btn.danger { border-color: rgba(255, 120, 100, .5); color: #ffb0a0; }
+  .selbar { position: sticky; top: -14px; margin: -14px -14px 10px; padding: 10px 14px; background: rgba(40, 30, 20, .7); border-bottom: 1px solid rgba(255, 200, 120, .2); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; z-index: 1; }
+  .selbar b { font-size: 13px; margin-right: auto; }
+  .stat { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .stat div { background: rgba(255, 255, 255, .05); border-radius: 10px; padding: 8px; text-align: center; font-size: 11px; color: #9cc7bb; }
+  .stat b { display: block; font: 700 18px "Space Grotesk", sans-serif; color: #eaf6f2; }
+  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+  .log li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; padding: 5px 6px; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+  .log li em { font: 500 10.5px "JetBrains Mono", monospace; color: #7aa69a; font-style: normal; white-space: nowrap; }
+  .bars div { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; margin: 5px 0; font-size: 12.5px; color: #bcd9d1; }
+  .bars i { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; display: block; }
+  .bars i b { display: block; height: 100%; }
+  .kv { font-size: 13px; line-height: 1.7; color: #d7eee8; }
+  .kv span { color: #8fb9ae; }
+  .opt { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .opt button { padding: 10px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; color: #fff; font-weight: 700; font-size: 12.5px; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+  .opt button.on { border-color: #ff8a3d; }
+
+  #toasts { position: fixed; top: 66px; left: 50%; transform: translateX(-50%); display: grid; gap: 6px; z-index: 15; pointer-events: none; }
+  .toast { padding: 8px 14px; border-radius: 12px; font-size: 13.5px; animation: tin .3s ease-out; text-align: center; }
+  @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
+  .tip { position: fixed; pointer-events: none; font: 500 12.5px "DM Sans", sans-serif; padding: 4px 9px; border-radius: 8px; transform: translate(-50%, -140%); white-space: nowrap; opacity: 0; transition: opacity .15s; z-index: 9; }
+  .tip.show { opacity: 1; } .tip small { color: #9cc7bb; }
+
+  .intro { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; background: radial-gradient(ellipse at center, rgba(4, 20, 30, .3), rgba(4, 20, 30, .72)); transition: opacity .5s; }
+  .intro.hide { opacity: 0; pointer-events: none; }
+  .intro .box { max-width: 470px; margin: 20px; padding: 28px 28px 24px; border-radius: 22px; text-align: center; }
+  .intro h1 { font: 700 30px "Space Grotesk", sans-serif; margin: 0 0 6px; letter-spacing: -.5px; }
+  .intro p { color: #bcd9d1; margin: 0 0 16px; line-height: 1.55; }
+  .intro ul { text-align: left; margin: 0 0 20px; padding: 0; list-style: none; color: #d7eee8; font-size: 14px; display: grid; gap: 7px; }
+  .intro li span { display: inline-block; width: 26px; }
+  .intro .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .intro button { font: 700 15px "DM Sans", sans-serif; border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer; }
+  .intro .go { background: #ff8a3d; color: #1b1008; } .intro .quiet { background: rgba(255, 255, 255, .1); color: #eaf6f2; }
+  .intro a { display: block; margin-top: 14px; font-size: 13.5px; color: #9cc7bb; }
+  @media (max-width: 860px) {
+    nav a.hide-sm { display: none; }
+    #hud { width: 200px; font-size: 11.5px; }
+    #drawer { left: 10px; right: 10px; width: auto; top: auto; height: 55vh; }
+    #bar { max-width: calc(100% - 20px); bottom: 62px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<header>
+  <a class="brand glass" href="index.html">AGB<span>.</span></a>
+  <nav class="glass">
+    <a class="on hide-sm" href="akvaryum.html">Akvaryum</a>
+    <a href="studyo.html">Stüdyo</a>
+    <a class="hide-sm" href="radyo.html">Radyo</a>
+    <a class="cta" href="index.html">Portfolyo</a>
+  </nav>
+</header>
+
+<div id="hud" class="glass">
+  <div class="date"><b id="date">Yıl 1 · Ay 1</b>
+    <div class="spd" id="spd"><button data-s="0" title="Duraklat">⏸</button><button data-s="1" title="1 dakika = 1 ay">1×</button><button data-s="5">5×</button><button data-s="20">20×</button></div>
+  </div>
+  <div class="meter"><span>💧 Su kalitesi</span><i><b id="mQ"></b></i><em id="vQ"></em></div>
+  <div class="meter"><span>🟢 Yosun</span><i><b id="mA"></b></i><em id="vA"></em></div>
+  <div class="meter"><span>🐟 Doluluk</span><i><b id="mL"></b></i><em id="vL"></em></div>
+  <div class="meter"><span>🍽️ Tokluk</span><i><b id="mH"></b></i><em id="vH"></em></div>
+  <div class="counts" id="counts"></div>
+  <div class="warn" id="warn"></div>
+</div>
+
+<div id="bar" class="glass">
+  <div class="seg" id="modes">
+    <button data-m="izle" class="on" title="İzle ve besle">👀 İzle</button>
+    <button data-m="duzenle" title="Bitki, dekor, zemin">🌿 Düzenle</button>
+    <button data-m="canli" title="Balık, karides, salyangoz ekle">🐟 Canlılar</button>
+    <button data-m="gunluk" title="Doğumlar, ölümler, anı defteri">📖 Günlük</button>
+  </div>
+  <div class="seg" id="foods"><span class="lbl">Yem</span>
+    <button data-f="pul" class="on" title="Pul yem: yüzeyde yüzer, yavaş batar">🍤 Pul</button>
+    <button data-f="tablet" title="Batan tablet: dip balıkları, karides ve salyangozlar için">💊 Tablet</button>
+    <button data-f="yosun" title="Yosun tableti: yosun yiyiciler için">🥬 Yosun</button>
+  </div>
+  <div class="sep"></div>
+  <button id="water" title="Suyun bir kısmını değiştir">💧 Su değiştir</button>
+  <button id="clean" title="Camdaki yosunu sil">🧽 Cam</button>
+  <button id="auto" title="Her ay kendiliğinden yem atar">⏲️ Oto yem</button>
+  <button id="light" title="Akvaryum ışığı">💡 Işık</button>
+  <div class="wrap-pop">
+    <button id="snd" title="Ses ayarları">🔈 Ses</button>
+    <div class="pop glass" id="pop-snd" hidden>
+      <h5>Akvaryum sesi</h5>
+      <button id="snd-on">Sesi aç</button>
+      <label>Genel <input type="range" id="v-genel" min="0" max="100"></label>
+      <label>Müzik <input type="range" id="v-muzik" min="0" max="100"></label>
+      <label>Efekt <input type="range" id="v-efekt" min="0" max="100"></label>
+      <label>Ortam <input type="range" id="v-ortam" min="0" max="100"></label>
+      <p class="note">Ayarlar yalnızca bu sayfa için geçerli.</p>
+    </div>
+  </div>
+</div>
+
+<aside id="drawer" class="glass" hidden><button class="x" id="dr-x" title="Kapat">✕</button><div id="dr"></div></aside>
+<div id="toasts"></div>
+<div class="tip glass" id="tip"></div>
+
+<div class="intro" id="intro">
+  <div class="box glass">
+    <h1>Akvaryumuna hoş geldin 🐠</h1>
+    <p>Kendi akvaryumunu kur ve canlıların yaşamını hızlandırılmış zamanda izle. 1 dakika burada 1 ay sayılıyor.</p>
+    <ul>
+      <li><span>🌿</span>Düzenle: bitki ve dekorları seç, kuma yerleştir, sürükle.</li>
+      <li><span>🐟</span>Canlılar: farklı renklerde balık, karides ve salyangoz ekle.</li>
+      <li><span>🐣</span>Besle, suyu temiz tut: çiftleşirler, yavrular büyür, yaşlanırlar.</li>
+      <li><span>🫧</span>Kabarcıkların üstünden geç, patlat, nota çal.</li>
+    </ul>
+    <div class="row"><button class="go" id="enter-snd">Sesli gir 🔊</button><button class="quiet" id="enter">Sessiz gir</button></div>
+    <a href="index.html">Direkt portfolyoya geç →</a>
+  </div>
+</div>
+
+<script src="js/ses.js"></script>
+<script src="js/akv/data.js"></script>
+<script src="js/akv/render.js"></script>
+<script src="js/akv/app.js"></script>
+<script src="js/mini-radyo.js"></script>
+</body>
+</html>
