@@ -25,21 +25,21 @@
     <a class="brand" href="index.html">AGB<span>.</span></a>
     <ul>
       <li class="hide-sm"><a href="#projeler">Projeler</a></li>
+      <li><a href="#oyun">Bu sitede</a></li>
       <li class="hide-sm"><a href="#deneyim">Deneyim</a></li>
       <li class="hide-sm"><a href="#yetenekler">Yetenekler</a></li>
       <li class="hide-sm"><a href="#iletisim">İletişim</a></li>
-      <li><a href="akvaryum.html">🐠 Akvaryum</a></li>
-      <li><a href="studyo.html">Stüdyo</a></li>
-      <li><a class="radio-link" href="radyo.html">Radyo</a></li>
     </ul>
   </div>
 </nav>
 
 <header class="hero">
+  <canvas class="hero-scope" aria-hidden="true"></canvas>
   <div class="wrap">
     <div>
-      <p class="eyebrow">Elektrik-Elektronik Mühendisliği · Selçuk Üniversitesi</p>
+      <p class="eyebrow"><span class="live-dot"></span>Elektrik-Elektronik Mühendisliği · Selçuk Üniversitesi</p>
       <h1>Afşın Göktürk<br>Babaoğlu</h1>
+      <p class="rotator">Şu sıralar <b id="rot">PCB tasarlıyorum</b><i class="caret"></i></p>
       <p class="lead">Analog ve dijital devre tasarımı, PCB tasarımı ve gömülü sistemler üzerine projeler geliştiriyorum. Bir cihazı fikir aşamasından çalışan prototipe kadar tasarlayıp test etmeyi seviyorum.</p>
       <div class="actions">
         <a class="btn primary" href="assets/CV_Afsin_Gokturk_Babaoglu.pdf" download><svg><use href="#i-dl"/></svg>CV indir</a>
@@ -47,7 +47,7 @@
         <a class="btn" href="https://www.linkedin.com/in/afsingokturkbabaoglu" target="_blank" rel="noopener"><svg><use href="#i-in"/></svg>LinkedIn</a>
       </div>
     </div>
-    <img class="photo" src="assets/foto.jpg" alt="Afşın Göktürk Babaoğlu">
+    <div class="photo-wrap"><img class="photo" src="assets/foto.jpg" alt="Afşın Göktürk Babaoğlu"></div>
   </div>
 </header>
 
@@ -56,7 +56,7 @@
     <div class="block-head"><h2>Projeler</h2><p>Donanım, gömülü yazılım ve web</p></div>
     <div class="grid">
       <article class="card">
-        <div class="meta">2026</div>
+        <div class="meta">2026 · Bitirme projesi</div>
         <h3>Kompakt Gitar Amfisi</h3>
         <p>Ses yükselteci devresinin tasarımı ve PCB çizimi.</p>
         <div class="tags"><span class="tag">KiCad</span><span class="tag">SPICE</span><span class="tag">Analog</span></div>
@@ -73,15 +73,44 @@
         <p>Şerit hâlinde kesilen PET şişeyi ısıtarak 3D yazıcı filamentine dönüştüren cihaz. Sıcaklık ve motor hızı kontrolü.</p>
         <div class="tags"><span class="tag">ESP8266 (Wemos)</span></div>
       </article>
-      <article class="card feature">
-        <div>
-          <div class="meta" style="color:#b3a794">Web · bu sitede</div>
-          <h3>İnternet Radyosu</h3>
-          <p>Türkiye'deki ulusal ve yerel radyolarla dünyadan binlerce istasyon. Kanal numaraları, kendi listen ve il filtresiyle bir radyo alıcısı gibi çalışıyor.</p>
-          <div class="tags"><span class="tag">JavaScript</span><span class="tag">HLS</span><span class="tag">Radio Browser API</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block play" id="oyun">
+  <div class="wrap">
+    <div class="block-head"><h2>Bu sitede</h2><p>Hobi olarak yazdığım, tarayıcıda çalışan küçük şeyler</p></div>
+    <div class="play-grid">
+      <a class="pcard aqua" href="akvaryum.html">
+        <canvas class="pv" data-pv="aqua" aria-hidden="true"></canvas>
+        <div class="pbody">
+          <div class="meta">Simülasyon</div>
+          <h3>🐠 Akvaryum</h3>
+          <p>three.js ile gerçek zamanlı 3D akvaryum simülasyonu. Zemini ve taşları yerleştir, bitki dik, balık ekle; suyu test et, besle, değiştir. Azot döngüsü, yosun ve üreme gerçek hızında işliyor.</p>
+          <div class="tags"><span class="tag">Canvas</span><span class="tag">JavaScript</span></div>
+          <span class="go">Akvaryumu aç <b>→</b></span>
         </div>
-        <a class="btn" href="radyo.html">Radyoyu aç →</a>
-      </article>
+      </a>
+      <a class="pcard studio" href="studyo.html">
+        <canvas class="pv" data-pv="studio" aria-hidden="true"></canvas>
+        <div class="pbody">
+          <div class="meta">Müzik</div>
+          <h3>🎹 Stüdyo</h3>
+          <p>Ton, dizi (Hicaz dahil) ve akor yürüyüşü seçip kutulara tıklayarak şarkı yap, linkle paylaş.</p>
+          <div class="tags"><span class="tag">Web Audio</span><span class="tag">Sequencer</span></div>
+          <span class="go">Stüdyoyu aç <b>→</b></span>
+        </div>
+      </a>
+      <a class="pcard radio" href="radyo.html">
+        <canvas class="pv" data-pv="radio" aria-hidden="true"></canvas>
+        <div class="pbody">
+          <div class="meta">Radyo alıcısı</div>
+          <h3>📻 İnternet Radyosu</h3>
+          <p>Türkiye'deki ulusal ve yerel radyolar, dünyadan binlerce istasyon. Kanal numaraları, kendi listen, il filtresi.</p>
+          <div class="tags"><span class="tag">HLS</span><span class="tag">Radio Browser API</span></div>
+          <span class="go">Radyoyu aç <b>→</b></span>
+        </div>
+      </a>
     </div>
   </div>
 </section>
@@ -150,6 +179,6 @@
 <footer>
   <div class="wrap"><span>© 2026 Afşın Göktürk Babaoğlu</span><span>Konya</span></div>
 </footer>
-<script src="js/mini-radyo.js"></script>
+<script src="js/portfolyo.js"></script>
 </body>
 </html>

@@ -95,3 +95,70 @@ footer .wrap { display: flex; justify-content: space-between; }
   .nav ul { gap: 14px; font-size: 14px; }
   .nav .hide-sm { display: none; }
 }
+
+/* ---------- canlılık (2026-12-07) ---------- */
+.hero { position: relative; overflow: hidden; }
+.hero .wrap { position: relative; z-index: 1; }
+.hero-scope { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 10px; vertical-align: 1px; animation: pulse 1.8s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(224,102,27,.55); } 100% { box-shadow: 0 0 0 10px rgba(224,102,27,0); } }
+.rotator { font-family: var(--head); font-size: 20px; margin: -6px 0 18px; color: var(--ink-2); min-height: 1.5em; }
+.rotator b { color: var(--ink); font-weight: 700; }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--accent); margin-left: 3px; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.photo-wrap { position: relative; transition: transform .25s ease; transform-style: preserve-3d; }
+.photo-wrap::after { content: ""; position: absolute; inset: 10px -10px -10px 10px; border: 2px solid var(--accent); border-radius: var(--radius); z-index: -1; transition: inset .3s; }
+.photo-wrap:hover::after { inset: 14px -14px -14px 14px; }
+.photo { transition: filter .5s; }
+.photo-wrap:hover .photo { filter: grayscale(0) contrast(1.02); }
+
+/* reveal on scroll */
+.rv { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.rv.in { opacity: 1; transform: none; }
+
+/* project cards: lift + spotlight */
+.card { position: relative; overflow: hidden; transition: transform .25s ease, box-shadow .25s ease, border-color .25s; }
+.card::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(224,102,27,.12), transparent 70%); }
+.card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -18px rgba(0,0,0,.35); border-color: #c9c2b6; }
+.card:hover::before { opacity: 1; }
+.card:hover .tag { border-color: #e7c4a9; }
+
+/* nav active section */
+.nav ul a[href^="#"] { position: relative; }
+.nav ul a[href^="#"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform .25s; }
+.nav ul a.active::after, .nav ul a[href^="#"]:hover::after { transform: scaleX(1); }
+
+/* "Bu sitede" cards */
+.play-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.pcard { position: relative; display: flex; flex-direction: column; text-decoration: none; border-radius: var(--radius); overflow: hidden; background: #17140f; color: #f4ede2; border: 1px solid #17140f; transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s; }
+.pcard:hover { transform: translateY(-6px) rotate(-.4deg); box-shadow: 0 24px 40px -22px rgba(0,0,0,.6); }
+.pcard .pv { display: block; width: 100%; height: 170px; }
+.pbody { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.pcard h3 { font-family: var(--head); font-size: 21px; margin: 0; }
+.pcard .meta { font-size: 12.5px; letter-spacing: 1.2px; text-transform: uppercase; color: #b3a794; }
+.pcard p { margin: 0; color: #cfc6b8; font-size: 15px; }
+.pcard .tag { background: transparent; border-color: #4a4237; color: #e8dccb; }
+.pcard .go { margin-top: 6px; font-weight: 500; color: var(--accent); }
+.pcard .go b { display: inline-block; transition: transform .25s; }
+.pcard:hover .go b { transform: translateX(6px); }
+.pcard.aqua { background: #0d1e26; border-color: #0d1e26; }
+.pcard.aqua .go { color: #6fd6e8; }
+.pcard.studio { background: #19122a; border-color: #19122a; }
+.pcard.studio .go { color: #b99cff; }
+
+/* timeline: dot + line */
+.tl-item { position: relative; }
+.tl-date { position: relative; padding-left: 18px; }
+.tl-date::before { content: ""; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--accent); background: var(--paper); transition: background .3s; }
+.tl-item:hover .tl-date::before { background: var(--accent); }
+.skill { padding: 16px; border-radius: 12px; border: 1px solid transparent; transition: border-color .25s, background .25s; }
+.skill:hover { border-color: var(--line); background: var(--card); }
+
+@media (max-width: 900px) { .play-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .play-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .rv { opacity: 1; transform: none; transition: none; }
+  .live-dot, .caret { animation: none; }
+  .card:hover, .pcard:hover { transform: none; }
+}
