@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=2">
-<link rel="stylesheet" href="css/radyo.css?v=2">
+<link rel="stylesheet" href="css/radyo.css?v=3">
 </head>
 <body class="radio-page">
 
@@ -26,26 +26,40 @@
 </nav>
 
 <main class="wrap">
-  <!-- receiver -->
+  <!-- receiver: ahşap kasalı lambalı radyo -->
   <section class="receiver" aria-label="Radyo alıcısı">
-    <div class="display">
-      <div class="ch" id="ch">--</div>
-      <div class="info">
-        <div class="row1"><span class="led" id="led"></span><span id="status">Hazır</span><span class="src" id="src"></span></div>
-        <div class="name" id="name">İstasyon seçin</div>
-        <div class="meta" id="meta">Listeden bir istasyona tıklayın ya da 1-9 tuşlarıyla kanal numarası girin</div>
+    <div class="grille" aria-hidden="true"><span class="badge">AGB<small>Radyo</small></span></div>
+    <div class="face">
+      <div class="dial" id="dial">
+        <div class="scale" id="scale"></div>
+        <div class="needle" id="needle"></div>
       </div>
-      <img class="logo" id="logo" alt="" referrerpolicy="no-referrer">
-    </div>
-    <div class="controls">
-      <button class="ctl" id="prev" title="Önceki kanal (↑ / PageUp)">CH −</button>
-      <button class="ctl play" id="play" title="Çal / durdur (Boşluk)" aria-label="Çal">
-        <svg viewBox="0 0 24 24" class="i-play"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
-        <svg viewBox="0 0 24 24" class="i-stop"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>
-      </button>
-      <button class="ctl" id="next" title="Sonraki kanal (↓ / PageDown)">CH +</button>
-      <button class="ctl star" id="fav" title="Listeme ekle / çıkar (F)">☆</button>
-      <label class="vol"><span>SES</span><input type="range" id="vol" min="0" max="100" value="80"></label>
+      <div class="readout">
+        <span class="led" id="led" title="Ayar gözü"></span>
+        <div class="plate">
+          <div class="row1"><span id="status">Hazır</span><span class="src" id="src"></span></div>
+          <div class="name"><span class="ch" id="ch">--</span><span id="name">İstasyon seçin</span></div>
+          <div class="meta" id="meta">Listeden bir istasyona tıklayın ya da 1-9 tuşlarıyla kanal numarası girin</div>
+        </div>
+        <img class="logo" id="logo" alt="" referrerpolicy="no-referrer">
+        <div class="freq"><small>FM</small><b id="freq">--.-</b><small>MHz</small></div>
+      </div>
+      <div class="controls">
+        <div class="keys">
+          <button class="ctl" id="prev" title="Önceki kanal (↑ / PageUp)"><b>◂◂</b>CH</button>
+          <button class="ctl play" id="play" title="Çal / durdur (Boşluk)" aria-label="Çal">
+            <svg viewBox="0 0 24 24" class="i-play"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+            <svg viewBox="0 0 24 24" class="i-stop"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>
+          </button>
+          <button class="ctl" id="next" title="Sonraki kanal (↓ / PageDown)"><b>▸▸</b>CH</button>
+          <button class="ctl star" id="fav" title="Listeme ekle / çıkar (F)">☆</button>
+        </div>
+        <div class="knobs">
+          <div class="kw"><div class="knob" id="tuneknob" title="Ayar: çevir ya da tekerlekle kanal değiştir"><i></i></div><span>AYAR</span></div>
+          <div class="kw"><div class="knob" id="volknob" tabindex="0" role="slider" aria-label="Ses" title="Ses: çevir, tekerlek ya da ← →"><i></i></div><span>SES</span>
+            <input type="range" id="vol" min="0" max="100" value="80" hidden></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -97,6 +111,6 @@
 
 <audio id="audio" preload="none"></audio>
 <script src="vendor/hls.light.min.js"></script>
-<script src="js/radyo.js?v=2"></script>
+<script src="js/radyo.js?v=3"></script>
 </body>
 </html>
