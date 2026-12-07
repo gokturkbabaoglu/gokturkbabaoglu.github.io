@@ -431,7 +431,7 @@
     var r = NM - 1 - k;
     Ses.init();
     Ses.note(MEL[r], 0, { type: st.mi, vel: .5, dur: .4, ch: 'mel', rev: .4, dly: .12 });
-    labs[r].style.color = '#fff'; setTimeout(function () { labs[r].style.color = ''; }, 150);
+    labs[r].style.color = 'var(--lab-hit)'; setTimeout(function () { labs[r].style.color = ''; }, 150);
     if (rec && playing && curStep >= 0) {
       var s = (curStep + Math.round((Ses.now() - curTime) / spb()) + STEPS) % STEPS;
       set(r, s, 1);

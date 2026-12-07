@@ -1,4 +1,5 @@
 .radio-page { background: #ece9e2; }
+[data-theme="dark"] .radio-page { background: var(--paper); }
 main.wrap { padding-top: 28px; padding-bottom: 40px; }
 
 /* receiver: dark faceplate, amber VFD display */
@@ -38,7 +39,7 @@ main.wrap { padding-top: 28px; padding-bottom: 40px; }
 .tabs button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 0 4px; }
 .filters[hidden] { display: none; }
-.filters input, .filters select, .filters .go { font: 15px var(--body); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.filters input, .filters select, .filters .go { font: 15px var(--body); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
 .filters input { flex: 1 1 240px; }
 .filters .go { background: var(--ink); color: var(--paper); border-color: var(--ink); cursor: pointer; }
 .hint { margin: 0; color: var(--ink-2); font-size: 14px; }
@@ -56,7 +57,7 @@ main.wrap { padding-top: 28px; padding-bottom: 40px; }
 .st .t small { display: block; color: var(--ink-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st .acts { display: flex; gap: 4px; }
 .st .acts button { border: 0; background: transparent; font-size: 16px; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; color: var(--ink-2); }
-.st .acts button:hover { background: #e9e4da; color: var(--ink); }
+.st .acts button:hover { background: var(--hover); color: var(--ink); }
 .st .acts .f.on { color: var(--accent); }
 .empty { padding: 30px 10px; text-align: center; color: var(--ink-2); }
 
@@ -70,3 +71,4 @@ main.wrap { padding-top: 28px; padding-bottom: 40px; }
   .vol { margin-left: 0; width: 100%; }
   .vol input { flex: 1; }
 }
+[data-theme="dark"] .receiver { box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px #2d2924; }

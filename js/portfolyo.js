@@ -34,8 +34,9 @@
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; }, { passive: true });
   if (scope) live(scope, (c, w, h, t) => {
     c.clearRect(0, 0, w, h);
+    const ink = document.documentElement.dataset.theme === 'dark' ? '255,255,255' : '0,0,0';
     // ızgara
-    c.strokeStyle = 'rgba(0,0,0,.045)'; c.lineWidth = 1;
+    c.strokeStyle = `rgba(${ink},.045)`; c.lineWidth = 1;
     const g = 40;
     for (let x = (w % g) / 2; x < w; x += g) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
     for (let y = (h % g) / 2; y < h; y += g) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
@@ -44,7 +45,7 @@
     const waves = [
       { col: 'rgba(224,102,27,.55)', lw: 2, fn: p => Math.sin(p) },
       { col: 'rgba(224,102,27,.22)', lw: 1.5, fn: p => Math.tanh(2.6 * Math.sin(p * 0.5 + 1)) },
-      { col: 'rgba(0,0,0,.10)', lw: 1.2, fn: p => Math.sign(Math.sin(p * 0.25 + 2)) * 0.6 },
+      { col: `rgba(${ink},.10)`, lw: 1.2, fn: p => Math.sign(Math.sin(p * 0.25 + 2)) * 0.6 },
     ];
     waves.forEach((wv, i) => {
       c.strokeStyle = wv.col; c.lineWidth = wv.lw; c.beginPath();
