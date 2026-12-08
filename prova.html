@@ -95,6 +95,7 @@ a{color:inherit}
 .strip .ctl button{min-height:28px;padding:0 8px;font:600 12px "Space Grotesk",sans-serif}
 .strip .ctl button[aria-pressed=true].s{background:var(--acc);border-color:var(--acc);color:#000}
 .strip input[type=range]{flex:1;accent-color:var(--c)}
+.strip select.snd{width:100%;margin-top:5px;min-height:28px;padding:2px 6px;font:500 12px "DM Sans",sans-serif}
 .wrap{position:relative}
 #ed{height:clamp(380px,64vh,780px);overflow:auto;position:relative;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #sp{position:relative}
@@ -213,6 +214,7 @@ kbd{font:600 12px "Space Grotesk",sans-serif;border:1px solid var(--line);border
         <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd> / <kbd>C</kbd> / <kbd>V</kbd> / <kbd>D</kbd> / <kbd>A</kbd></td><td>Geri al / yinele / kopyala / imlece yapıştır / seçimi hemen arkasına çoğalt / tümünü seç</td></tr>
         <tr><td>Fare</td><td>Boş yere tıkla: nota ekle (sürükle: uzat) · notayı sürükle: taşı · sağ kenarını sürükle: uzunluk · sağ tık: sil · cetvelde tıkla: imleç, sürükle: döngü aralığı</td></tr>
       </tbody></table>
+      <p><small>Enstrüman sesleri: Frank Wen'in <b>FluidR3 GM</b> soundfont'u (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), nota kayıtları <a href="https://github.com/gleitz/midi-js-soundfonts" target="_blank" rel="noopener">midi-js-soundfonts</a> üzerinden. Klavye ve gitarın sesi sol taraftaki kanal kartından değiştirilebilir.</small></p>
     </div>
     <div class="card">
       <h3>MIDI klavye</h3>
@@ -255,6 +257,15 @@ const TR=[
  {id:'vocal',name:'Vokal',col:'#8b4fd1',lo:45,hi:81,c:64,ch:4,prog:53},
  {id:'drums',name:'Davul',col:'#178f84',drum:true,ch:9,prog:0}];
 const TRI=Object.fromEntries(TR.map(t=>[t.id,t]));
+/* gerçek enstrüman kayıtları (FluidR3 GM, CC BY 3.0): g = kazanç, r = bırakma süresi, lp = uzun notada döngü */
+const SND={
+ keys:[{id:'epiyano',n:'Elektrik piyano',prog:4,g:4.2,r:.18},{id:'piyano',n:'Piyano',prog:0,g:7,r:.16},{id:'org',n:'Org',prog:16,g:3.2,r:.06,lp:1}],
+ bass:[{id:'bas',n:'Parmak bas',prog:33,g:3.4,r:.08}],
+ clarinet:[{id:'klarnet',n:'Klarnet',prog:71,g:2.6,r:.09,lp:1}],
+ guitar:[{id:'gitar-overdrive',n:'Overdrive',prog:29,g:2.4,r:.1,lp:1},{id:'gitar-temiz',n:'Temiz',prog:27,g:5,r:.12},{id:'gitar-distortion',n:'Distortion',prog:30,g:2,r:.1,lp:1}],
+ vocal:[{id:'vokal',n:'Vokal (oo)',prog:53,g:3,r:.16,lp:1}],
+ drums:[{id:'davul',n:'Akustik set',prog:0,g:.55,r:.05}]};
+const BANK={};
 const DR=[{n:'Crash',m:49,k:'G'},{n:'Ride',m:51,k:'H'},{n:'Açık hi-hat',m:46,k:'F'},{n:'Kapalı hi-hat',m:42,k:'D'},{n:'Tom 1',m:48,k:'J'},{n:'Tom 2',m:45,k:'K'},{n:'Yer tomu',m:41,k:'L'},{n:'Trampet',m:38,k:'S'},{n:'Kick',m:36,k:'A'}];
 const DRMAP={35:36,36:36,37:38,38:38,39:38,40:38,41:41,43:41,45:45,47:45,48:48,50:48,42:42,44:42,46:46,49:49,52:49,55:49,57:49,51:51,53:51,59:51};
 const N_EN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], N_SO=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
@@ -365,7 +376,7 @@ function syncMeta(){const m=S.meta;$('#title').value=m.title||'';$('#bpm').value
 let AC=null,MG=null,NB=null;const TG={};
 function ac(){
  if(!AC){const C=window.AudioContext||window.webkitAudioContext;AC=new C();MG=AC.createGain();MG.gain.value=.7;const cp=AC.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;MG.connect(cp);cp.connect(AC.destination);
-  NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;newGains()}
+  NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;newGains();loadAll()}
  if(AC.state==='suspended')AC.resume();return AC}
 function newGains(){for(const t of TR){if(TG[t.id])TG[t.id].disconnect();TG[t.id]=AC.createGain();TG[t.id].connect(MG)}mixApply()}
 function mixApply(){if(!AC)return;const solo=TR.some(t=>S.mix[t.id].s);for(const t of TR){const m=S.mix[t.id];TG[t.id].gain.value=(m.m||(solo&&!m.s))?0:m.v}}
@@ -373,7 +384,40 @@ function O(type,f,t,end,dest){const o=AC.createOscillator();o.type=type;o.freque
 function G(dest){const g=AC.createGain();g.gain.value=0;g.connect(dest);return g}
 function F(type,f,q,dest){const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.connect(dest);return b}
 function env(g,t,d,a,pk,su,dc,r){const p=g.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(pk,t+a);p.setTargetAtTime(su,t+a,dc);const off=t+Math.max(d,a+.01);p.setTargetAtTime(0,off,r);return off+r*6}
+function sndOf(id){const l=SND[id],k=S.mix[id]&&S.mix[id].snd;return l.find(x=>x.id===k)||l[0]}
+function progOf(t){return sndOf(t.id).prog}
+let DCTX=null;
+function loadSnd(sd){
+ if(BANK[sd.id])return BANK[sd.id].p;
+ const b=BANK[sd.id]={ok:false,notes:new Map(),keys:[]};
+ const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ const dc=AC||(DCTX=DCTX||new C(1,1,44100));
+ b.p=fetch('assets/prova/ses/'+sd.id+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(ab=>{
+  const hl=new DataView(ab).getUint32(0,true),idx=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,4,hl))).n,base=4+hl;
+  return Promise.all(idx.map(([m,o,l])=>new Promise((ok,no)=>dc.decodeAudioData(ab.slice(base+o,base+o+l),ok,no)).then(buf=>{
+   const d=buf.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.003)i++;   // mp3 kodlayıcının baştaki sessizliğini atla
+   b.notes.set(m,{buf,off:Math.max(0,i-8)/buf.sampleRate})})))}).then(()=>{b.keys=[...b.notes.keys()].sort((a,c)=>a-c);b.ok=true})
+  .catch(e=>{console.warn('ses yüklenemedi',sd.id,e);delete BANK[sd.id]});
+ return b.p}
+function loadAll(){for(const t of TR)loadSnd(sndOf(t.id))}
+let OPENHH=null;
+function sample(id,p,t,d,v){
+ const sd=sndOf(id),b=BANK[sd.id];if(!b||!b.ok)return false;
+ let k=b.keys[0];for(const x of b.keys)if(Math.abs(x-p)<Math.abs(k-p))k=x;
+ const n=b.notes.get(k),src=AC.createBufferSource(),g=AC.createGain(),a=v/127,lvl=sd.g*a*a*(TRI[id].drum?1:.9+.1*a);
+ src.buffer=n.buf;if(k!==p)src.playbackRate.value=2**((p-k)/12);src.connect(g);g.connect(TG[id]);
+ const len=(n.buf.duration-n.off)/src.playbackRate.value;
+ g.gain.setValueAtTime(lvl,t);
+ if(TRI[id].drum){
+  if(p===42&&OPENHH&&OPENHH.end>t){OPENHH.g.gain.setTargetAtTime(0,t,.015)}   // kapalı hi-hat açığı keser
+  if(p===46)OPENHH={g,end:t+len};
+  src.start(t,n.off);src.stop(t+len+.05);return true}
+ if(sd.lp&&d>len-.6){const f=440*2**((k-69)/12),ls=n.off+.6,per=Math.max(1,Math.round(.9*f))/f;   // tam periyotluk döngü: tık sesi olmasın
+  if(ls+per<n.buf.duration-.5){src.loop=true;src.loopStart=ls;src.loopEnd=ls+per}}
+ const off=t+Math.max(d,.03),endT=src.loop?off+sd.r*7:Math.min(off+sd.r*7,t+len);
+ g.gain.setTargetAtTime(0,off,sd.r);src.start(t,n.off);src.stop(endT+.02);return true}
 function voice(id,p,t,d,v){
+ if(sample(id,p,t,d,v))return;
  if(TRI[id].drum)return drum(p,t,v);
  const f=440*2**((p-69)/12),a=v/127,out=TG[id];
  if(id==='keys'){const g=G(out),e=env(g,t,d,.004,.42*a,.1*a,.35,.1);O('sine',f,t,e,g);const g2=G(out);env(g2,t,Math.min(d,.2),.002,.1*a,0,.06,.04);O('sine',f*4,t,e,g2)}
@@ -728,7 +772,7 @@ async function save(filename,data){if(!(window.claude&&typeof claude.use==='func
 async function exportZip(){
  const used=TR.filter(t=>S.tr[t.id].length);if(!used.length)return toast('Henüz hiçbir partide nota yok');
  const wr=$('#expWr').checked,base=fname(S.meta.title);
- const mk=t=>({name:t.name.replace(' (Si♭)',''),ch:t.ch,prog:t.prog,notes:S.tr[t.id],tr:t.id==='clarinet'&&wr?2:0});
+ const mk=t=>({name:t.name.replace(' (Si♭)',''),ch:t.ch,prog:progOf(t),notes:S.tr[t.id],tr:t.id==='clarinet'&&wr?2:0});
  const files=[{name:base+' - tum partiler.mid',data:midiBytes(used.map(mk))}];
  for(const t of used)files.push({name:base+' - '+fname(t.name.replace(' (Si♭)',''))+'.mid',data:midiBytes([mk(t)])});
  for(const id of['guitar','bass'])if(S.tr[id].length)files.push({name:base+' - '+(id==='bass'?'Bas':'Gitar')+' tab.txt',data:new TextEncoder().encode(tabText(id))});
@@ -764,15 +808,17 @@ function transposeDlg(){
 function btn(sel,on){$(sel).setAttribute('aria-pressed',on?'true':'false')}
 function strips(){$('#strips').innerHTML=TR.map(t=>`<div class="strip" style="--c:${t.col}" data-id="${t.id}" aria-current="${t.id===S.sel}" role="button" tabindex="0">
  <b>${esc(t.name)}</b><span class="n" data-n="${t.id}">${S.tr[t.id].length}</span>
- <div class="ctl"><button data-m="${t.id}" aria-pressed="${S.mix[t.id].m}" title="Sustur">M</button><button class="s" data-s="${t.id}" aria-pressed="${S.mix[t.id].s}" title="Sadece bunu çal">S</button><input type="range" min="0" max="1" step=".05" value="${S.mix[t.id].v}" data-v="${t.id}" aria-label="${esc(t.name)} ses düzeyi"></div></div>`).join('')+
+ <div class="ctl"><button data-m="${t.id}" aria-pressed="${S.mix[t.id].m}" title="Sustur">M</button><button class="s" data-s="${t.id}" aria-pressed="${S.mix[t.id].s}" title="Sadece bunu çal">S</button><input type="range" min="0" max="1" step=".05" value="${S.mix[t.id].v}" data-v="${t.id}" aria-label="${esc(t.name)} ses düzeyi"></div>${SND[t.id].length>1?`<select class="snd" data-snd="${t.id}" aria-label="${esc(t.name)} sesi">${SND[t.id].map(x=>`<option value="${x.id}"${x.id===sndOf(t.id).id?' selected':''}>${esc(x.n)}</option>`).join('')}</select>`:''}</div>`).join('')+
  '<small style="padding:4px 2px">Bas ve klarnet aynı kişide: o şarkıda hangisini çalacaksa onun partisini yazın.</small>'}
 function stripCounts(){for(const t of TR){const e=document.querySelector(`[data-n="${t.id}"]`);if(e)e.textContent=S.tr[t.id].length}}
 function selTrack(id){S.sel=id;S.selN.clear();document.querySelectorAll('.strip').forEach(s=>s.setAttribute('aria-current',s.dataset.id===id?'true':'false'));if(!TRI[id].drum)$('#dTrack').value=id;layout();center()}
 function saveMix(){ls.set('prova.mix',S.mix);mixApply()}
 $('#strips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const id=b.dataset.m||b.dataset.s;if(b.dataset.m){S.mix[id].m=!S.mix[id].m;btn(`[data-m="${id}"]`,S.mix[id].m)}else{S.mix[id].s=!S.mix[id].s;btn(`[data-s="${id}"]`,S.mix[id].s)}saveMix();return}
- if(e.target.closest('input'))return;const s=e.target.closest('.strip');if(s)selTrack(s.dataset.id)});
+ if(e.target.closest('input,select'))return;const s=e.target.closest('.strip');if(s)selTrack(s.dataset.id)});
 $('#strips').addEventListener('keydown',e=>{const s=e.target.closest('.strip');if(s&&e.target===s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();selTrack(s.dataset.id)}});
 $('#strips').addEventListener('input',e=>{const id=e.target.dataset.v;if(id){S.mix[id].v=+e.target.value;saveMix()}});
+$('#strips').addEventListener('change',e=>{const id=e.target.dataset.snd;if(!id)return;S.mix[id].snd=e.target.value;saveMix();const sd=sndOf(id);
+ ac();if(!BANK[sd.id]||!BANK[sd.id].ok)toast('Ses yükleniyor: '+sd.n);loadSnd(sd).then(()=>{if(!P.on&&BANK[sd.id]){const c=sd.lp?[0,4,7]:[0];c.forEach(i=>voice(id,TRI[id].c+i,AC.currentTime+.02,.5,96))}})});
 $('#grid').innerHTML=GRIDS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');$('#grid').value=S.grid;
 $('#len').innerHTML=LENS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');$('#len').value=S.len;
 $('#dTrack').innerHTML=TR.filter(t=>!t.drum).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
@@ -817,7 +863,7 @@ const reCol=()=>{COL=null;draw()};matchMedia('(prefers-color-scheme: dark)').add
 document.fonts&&document.fonts.ready.then(draw);
 
 const mx=ls.get('prova.mix',{});TR.forEach(t=>S.mix[t.id]={v:.8,m:false,s:false,...(mx[t.id]||{})});
-strips();Store.init().catch(()=>{status('Kayıt açılamadı')});
+strips();loadAll();Store.init().catch(()=>{status('Kayıt açılamadı')});
 }
 </script>
 </body>
