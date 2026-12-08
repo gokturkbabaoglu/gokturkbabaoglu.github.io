@@ -245,6 +245,43 @@
     });
   }
 
-  const pv = { aqua, studio, radio };
+  // Prova Defteri: renkli partilerin piyano rulosu, üstte kayıt dalga formu, gezen çalma çizgisi
+  function prova(cv) {
+    const card = cv.closest('.pcard');
+    const parts = [
+      { c: '#2f6fdc', notes: [[0, 4, 7], [4, 4, 9], [8, 4, 5], [12, 4, 7]], chord: [0, 4, 7] },
+      { c: '#c23b3b', notes: [[0, 2, 0], [2, 2, 0], [4, 2, 2], [6, 2, 2], [8, 2, -3], [10, 2, -3], [12, 2, -1], [14, 2, -1]] },
+      { c: '#a87908', notes: [[1, 1, 12], [2, 1, 14], [3, 2, 16], [6, 1, 14], [7, 1, 12], [9, 3, 11], [13, 2, 12]] },
+      { c: '#e0701a', notes: [[0, 1, 7], [1, 1, 11], [2, 1, 7], [3, 1, 11], [8, 1, 9], [9, 1, 12], [10, 1, 9], [11, 1, 12]] }
+    ];
+    const wave = Array.from({ length: 160 }, (_, i) => (0.35 + 0.65 * Math.abs(Math.sin(i * 0.37) * Math.sin(i * 0.11 + 1))) * (i % 8 === 0 ? 1 : 0.75));
+    return live(cv, (c, w, h, t) => {
+      const speed = hover.get(card) ? 1.6 : 0.6;
+      c.fillStyle = '#141416'; c.fillRect(0, 0, w, h);
+      const top = 40, gut = 26, steps = 16, sw = (w - gut - 10) / steps, rows = 22, rh = (h - top - 8) / rows;
+      // tuşlar
+      for (let r = 0; r < rows; r++) {
+        const pc = (21 - r) % 12, blk = [1, 3, 6, 8, 10].includes(pc);
+        c.fillStyle = blk ? '#1d1d21' : '#16161a'; c.fillRect(gut, top + r * rh, w - gut, rh);
+        c.fillStyle = blk ? '#55555e' : '#9c9ca4'; c.fillRect(4, top + r * rh + 1, blk ? 12 : 18, rh - 2);
+      }
+      for (let i = 0; i <= steps; i++) { c.fillStyle = i % 4 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.16)'; c.fillRect(gut + i * sw, top, 1, h - top); }
+      // dalga formu
+      const ph = (t * speed * 0.25) % 1, px = gut + ph * steps * sw;
+      c.fillStyle = 'rgba(200,200,210,.5)';
+      for (let i = 0; i < wave.length; i++) { const x = gut + i * (w - gut) / wave.length, a = wave[(i + Math.floor(t * 2)) % wave.length] * 13; c.fillRect(x, 20 - a, Math.max(1, (w - gut) / wave.length - 1), a * 2); }
+      // notalar
+      parts.forEach((p, k) => p.notes.forEach(([s, d, n]) => {
+        const r = 14 - n, x = gut + s * sw + 1, y = top + r * rh + 1, hit = px >= x && px <= x + d * sw;
+        c.globalAlpha = hit ? 1 : 0.78; c.fillStyle = p.c;
+        if (hit) { c.shadowColor = p.c; c.shadowBlur = 12; }
+        c.beginPath(); c.roundRect ? c.roundRect(x, y, d * sw - 2, Math.max(3, rh - 2), 2) : c.rect(x, y, d * sw - 2, rh - 2); c.fill();
+        c.shadowBlur = 0; c.globalAlpha = 1;
+      }));
+      c.fillStyle = '#f2c230'; c.fillRect(px - 1, 6, 2, h - 6);
+    });
+  }
+
+  const pv = { aqua, studio, radio, prova };
   document.querySelectorAll('canvas.pv').forEach(cv => pv[cv.dataset.pv] && pv[cv.dataset.pv](cv));
 })();
