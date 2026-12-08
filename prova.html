@@ -193,6 +193,21 @@ kbd{font:600 12px "Space Grotesk",sans-serif;border:1px solid var(--line);border
       <p>Şarkının tüm partilerini tek bir .json dosyasına kaydet ya da yedekten yeni şarkı olarak geri yükle.</p>
       <div class="row"><button id="bak">Yedeği indir (.json)</button><input id="bakFile" type="file" accept=".json,application/json"></div>
     </div>
+    <div class="card" id="ghCard">
+      <h3>Her cihazda ortak kayıt (GitHub)</h3>
+      <p>Şarkılar GitHub'daki gizli bir depoda tutulur; anahtarı girdiğin her cihazda aynı şarkıları görürsün. Anahtar sadece bu tarayıcıda saklanır, siteye yüklenmez.</p>
+      <div id="ghOff">
+        <div class="row"><label for="ghRepo" style="min-width:52px">Depo</label><input id="ghRepo" type="text" style="flex:1" value="gokturkbabaoglu/prova-defteri-veri" spellcheck="false"></div>
+        <div class="row"><label for="ghTok" style="min-width:52px">Anahtar</label><input id="ghTok" type="password" style="flex:1" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></div>
+        <div class="row"><button id="ghGo">Bağlan</button><small id="ghMsg"></small></div>
+        <p><small>Anahtar almak için: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → yeni ince ayarlı anahtar</a>. <i>Repository access</i>: sadece bu depo · <i>Permissions → Contents</i>: Read and write.</small></p>
+      </div>
+      <div id="ghOn" hidden>
+        <p><b id="ghWho"></b></p>
+        <div class="row"><button id="ghCopy">Bu tarayıcıdaki şarkıları GitHub'a kopyala</button><button id="ghOut">Bağlantıyı kes</button></div>
+        <small id="ghMsg2"></small>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -291,7 +306,7 @@ const label=p=>nm(S.sel==='clarinet'&&S.written?p+2:p);
 const fname=s=>String(s).replace(/[—–]/g,'-').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'sarki';
 let toastT=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
-function status(m){$('#st span').textContent=m;$('#st').className=Store.mode==='db'?'db':''}
+function status(m){$('#st span').textContent=m;$('#st').className=Store.mode!=='local'?'db':''}
 
 /* ---------- undo ---------- */
 function snap(){return JSON.stringify({m:S.meta,t:Object.fromEntries(TR.map(t=>[t.id,enc(S.tr[t.id])]))})}
@@ -305,22 +320,52 @@ function redo(){if(!S.redo.length)return;S.undo.push(snap());restore(S.redo.pop(
 const D={tr:new Set(),meta:false,timer:0,busy:false};
 function dirty(id){D.tr.add(id);sched();stripCounts()}
 function dirtyMeta(){D.meta=true;sched()}
-function sched(){clearTimeout(D.timer);status('Kaydediliyor…');D.timer=setTimeout(flush,900)}
+function sched(){clearTimeout(D.timer);status('Kaydediliyor…');D.timer=setTimeout(flush,Store.mode==='gh'?4000:900)}
+function where(){return Store.mode==='db'?'Grupla ortak':Store.mode==='gh'?'GitHub\'da ortak':'Bu tarayıcıda'}
 async function flush(){
  if(D.busy){D.timer=setTimeout(flush,400);return}
  if(!S.id||(!D.tr.size&&!D.meta))return;
  const id=S.id,tr=[...D.tr],m=D.meta;D.tr.clear();D.meta=false;D.busy=true;
  try{await Store.save(id,m?{...S.meta}:null,Object.fromEntries(tr.map(t=>[t,enc(S.tr[t])])));
-  status(Store.mode==='db'?'Grupla ortak · kaydedildi':'Bu tarayıcıda · kaydedildi')}
+  status(where()+' · kaydedildi')}
  catch(e){status('Kaydedilemedi'+(e&&e.code?' ('+e.code+')':'')+' — tekrar denenecek');if(S.id===id){tr.forEach(t=>D.tr.add(t));if(m)D.meta=true;D.timer=setTimeout(flush,5000)}}
  finally{D.busy=false}}
 
+/* GitHub deposu: her şarkı sarkilar/<id>.json, liste index.json. Anahtar sadece bu tarayıcıda (localStorage) durur. */
+const GH={cfg:ls.get('prova.gh',null),cur:null,idxSha:null,
+ api(path,o={}){const c=this.cfg;return fetch('https://api.github.com/repos/'+c.repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/'),{cache:'no-store',...o,
+  headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(o.headers||{})}})},
+ b64e(str){const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)},
+ b64d(b64){const s=atob(b64.replace(/\n/g,''));const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new TextDecoder().decode(b)},
+ async get(path){const r=await this.api(path);if(r.status===404)return null;if(!r.ok)throw{code:'GitHub '+r.status};const j=await r.json();
+  let txt=j.content?this.b64d(j.content):'';
+  if(!txt&&j.size){const r2=await this.api(path,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r2.ok)throw{code:'GitHub '+r2.status};txt=await r2.text()}   // 1 MB üstü
+  return{sha:j.sha,data:JSON.parse(txt)}},
+ async put(path,data,sha,msg){const r=await this.api(path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:this.b64e(JSON.stringify(data)),...(sha?{sha}:{})})});
+  if(r.status===409||r.status===422)return{conflict:true};if(!r.ok)throw{code:'GitHub '+r.status};return{sha:(await r.json()).content.sha}},
+ async del(path,sha,msg){const r=await this.api(path,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,sha})});if(!r.ok&&r.status!==404)throw{code:'GitHub '+r.status}},
+ async index(){const f=await this.get('index.json');this.idxSha=f?f.sha:null;return f?f.data:{}},
+ async setIndex(fn){for(let i=0;i<3;i++){const idx=await this.index();fn(idx);const r=await this.put('index.json',idx,this.idxSha,'Şarkı listesi');if(!r.conflict){this.idxSha=r.sha;return idx}}throw{code:'liste çakışması'}},
+ async loadSong(id){const f=await this.get('sarkilar/'+id+'.json');this.cur={id,sha:f?f.sha:null,meta:f?f.data.meta:{...S.songs[id]},tr:f?f.data.tr||{}:{}};return this.cur},
+ async saveSong(id,meta,trs){if(!this.cur||this.cur.id!==id)await this.loadSong(id);const c=this.cur;if(meta)c.meta=meta;Object.assign(c.tr,trs);
+  const title='“'+(c.meta.title||'Adsız')+'” kaydedildi';
+  for(let i=0;i<3;i++){const r=await this.put('sarkilar/'+id+'.json',{meta:c.meta,tr:c.tr},c.sha,title);if(!r.conflict){c.sha=r.sha;break}
+   const f=await this.get('sarkilar/'+id+'.json');c.sha=f?f.sha:null;if(f){c.tr={...f.data.tr,...trs};if(!meta)c.meta=f.data.meta}   // başka cihaz yazmış: onun partilerini koru, bizimkiler üstte
+   if(i===2)throw{code:'çakışma'}}
+  if(meta)await this.setIndex(idx=>{idx[id]=meta})},
+ // başka cihazdaki değişiklikleri çek
+ async poll(){if(Store.mode!=='gh'||D.busy||D.tr.size||D.meta)return;
+  try{const idx=await this.index();if(JSON.stringify(idx)!==JSON.stringify(S.songs)){S.songs=idx;onSongs()}
+   if(S.id&&this.cur&&this.cur.id===S.id){const f=await this.get('sarkilar/'+S.id+'.json');if(f&&f.sha!==this.cur.sha&&!D.tr.size&&!D.meta){this.cur={id:S.id,sha:f.sha,meta:f.data.meta,tr:f.data.tr||{}};remote(this.cur.tr);status(where()+' · güncel')}}}
+  catch(e){status('GitHub\'a ulaşılamadı')}}};
 const Store={mode:'local',db:null,unTr:null,
  local(){return ls.get('prova.v1',{songs:{}})},
  async init(){
   let db=null;
   try{if(window.claude&&typeof claude.use==='function')db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){db=null}
   if(db){this.db=db;this.mode='db';const ok=await this.subSongs();if(ok)return;this.mode='local';this.db=null;toast('Ortak kayda ulaşılamadı; bu tarayıcıda çalışılıyor')}
+  if(GH.cfg){try{S.songs=await GH.index();this.mode='gh';ghUI();onSongs();if(!Object.keys(S.songs).length)toast('GitHub deposu boş: “+ Yeni” ile başla ya da bu tarayıcıdaki şarkıları kopyala');return}
+   catch(e){toast('GitHub\'a bağlanılamadı ('+(e.code||'ağ')+'); bu tarayıcıda çalışılıyor')}}
   const L=this.local();
   if(!Object.keys(L.songs).length){SEED.forEach((s,i)=>{L.songs['s'+(i+1)]={meta:defMeta(s[0],i),tr:{}}});ls.set('prova.v1',L)}
   S.songs=Object.fromEntries(Object.entries(L.songs).map(([k,v])=>[k,v.meta]));onSongs()},
@@ -332,6 +377,7 @@ const Store={mode:'local',db:null,unTr:null,
    err=>{if(!done){done=true;clearTimeout(to);res(false)}else status('Ortak kayıt bağlantısı koptu')})}catch(e){if(!done){done=true;clearTimeout(to);res(false)}}})},
  load(id){
   if(this.mode==='local'){const s=this.local().songs[id]||{meta:S.songs[id],tr:{}};return Promise.resolve({meta:{...s.meta},tr:s.tr||{}})}
+  if(this.mode==='gh')return GH.loadSong(id).then(c=>({meta:{...S.songs[id],...c.meta},tr:{...c.tr}}),()=>({meta:{...S.songs[id]},tr:{},late:true}));
   if(this.unTr){try{this.unTr()}catch(e){}this.unTr=null}
   return new Promise(res=>{let first=true;const to=setTimeout(()=>{if(first){first=false;res({meta:{...S.songs[id]},tr:{},late:true})}},10000);
    this.unTr=this.db.collection('songs/'+id+'/tracks').onSnapshot(qs=>{
@@ -340,11 +386,14 @@ const Store={mode:'local',db:null,unTr:null,
     if(first){first=false;clearTimeout(to);res({meta:{...S.songs[id]},tr})}else if(S.id===id)remote(tr)},
     ()=>{if(first){first=false;clearTimeout(to);res({meta:{...S.songs[id]},tr:{},late:true})}})})},
  async save(id,meta,trs){
+  if(this.mode==='gh'){if(meta)S.songs[id]=meta;return GH.saveSong(id,meta,trs)}
   if(this.mode==='local'){const L=this.local();const s=L.songs[id]||(L.songs[id]={meta:{},tr:{}});if(meta){s.meta=meta;S.songs[id]=meta}Object.assign(s.tr,trs);if(!ls.set('prova.v1',L))throw{code:'depolama dolu'};return}
   const ps=[];if(meta)ps.push(this.db.doc('songs/'+id).set(meta));for(const k in trs)ps.push(this.db.doc('songs/'+id+'/tracks/'+k).set({n:trs[k]}));await Promise.all(ps)},
  async create(meta,tr){const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  if(this.mode==='local'){S.songs[id]=meta}await this.save(id,meta,tr||{});if(this.mode==='db')S.songs[id]=meta;return id},
- async remove(id){if(this.mode==='local'){const L=this.local();delete L.songs[id];ls.set('prova.v1',L);delete S.songs[id];return}
+  if(this.mode==='local'||this.mode==='gh'){S.songs[id]=meta}if(this.mode==='gh')GH.cur={id,sha:null,meta,tr:{}};await this.save(id,meta,tr||{});if(this.mode==='db')S.songs[id]=meta;return id},
+ async remove(id){if(this.mode==='gh'){const f=await GH.get('sarkilar/'+id+'.json');if(f)await GH.del('sarkilar/'+id+'.json',f.sha,'“'+(S.songs[id]?.title||id)+'” silindi');
+  await GH.setIndex(idx=>{delete idx[id]});delete S.songs[id];if(GH.cur&&GH.cur.id===id)GH.cur=null;return}
+  if(this.mode==='local'){const L=this.local();delete L.songs[id];ls.set('prova.v1',L);delete S.songs[id];return}
   await Promise.all(TR.map(t=>this.db.doc('songs/'+id+'/tracks/'+t.id).delete().catch(()=>{})));await this.db.doc('songs/'+id).delete();delete S.songs[id]}};
 
 function defMeta(title,o){return{title,bpm:120,num:4,den:4,bars:64,key:'',off:0,o:o??Date.now()}}
@@ -367,7 +416,7 @@ async function openSong(id){
  S.id=id;S.meta={...defMeta(''),...r.meta};for(const t of TR)S.tr[t.id]=dec(r.tr[t.id]);
  S.ro=!!r.late;S.undo=[];S.redo=[];S.selN.clear();S.cur=0;S.loop=null;S.loopOn=false;btn('#loopB',false);
  ls.set('prova.last',id);$('#song').value=id;$('#load').hidden=true;
- status(S.ro?'Şarkı tam yüklenemedi — düzenleme kapalı':(Store.mode==='db'?'Grupla ortak · güncel':'Bu tarayıcıda · kaydedildi'));
+ status(S.ro?'Şarkı tam yüklenemedi — düzenleme kapalı':where()+' · güncel');
  syncMeta();strips();layout();center()}
 function syncMeta(){const m=S.meta;$('#title').value=m.title||'';$('#bpm').value=m.bpm;$('#ts').value=m.num+'/'+m.den;$('#key').value=m.key||'';$('#off').value=(+m.off||0).toFixed(2);
  const o=$('#song').querySelector(`option[value="${CSS.escape(S.id||'')}"]`);if(o)o.textContent=m.title||'Adsız'}
@@ -863,7 +912,24 @@ const reCol=()=>{COL=null;draw()};matchMedia('(prefers-color-scheme: dark)').add
 document.fonts&&document.fonts.ready.then(draw);
 
 const mx=ls.get('prova.mix',{});TR.forEach(t=>S.mix[t.id]={v:.8,m:false,s:false,...(mx[t.id]||{})});
-strips();loadAll();Store.init().catch(()=>{status('Kayıt açılamadı')});
+function ghUI(){const on=Store.mode==='gh';$('#ghOff').hidden=on;$('#ghOn').hidden=!on;if(on)$('#ghWho').textContent='Bağlı: '+GH.cfg.repo;if(Store.mode==='db')$('#ghCard').hidden=true}
+$('#ghGo').onclick=async()=>{const repo=$('#ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),token=$('#ghTok').value.trim();
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){$('#ghMsg').textContent='Depo “kullanıcı/depo” biçiminde olmalı ve anahtar boş olmamalı.';return}
+ $('#ghMsg').textContent='Deneniyor…';
+ try{const r=await fetch('https://api.github.com/repos/'+repo,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+  if(r.status===401)throw'Anahtar geçersiz';if(r.status===404)throw'Depo bulunamadı ya da anahtarın bu depoya izni yok';if(!r.ok)throw'GitHub '+r.status;
+  const j=await r.json();if(!j.permissions||!j.permissions.push)throw'Anahtarın bu depoya yazma izni yok (Contents: Read and write)';
+  if(D.tr.size||D.meta){clearTimeout(D.timer);await flush()}
+  GH.cfg={repo,token};ls.set('prova.gh',GH.cfg);$('#ghTok').value='';S.id=null;await Store.init();toast('GitHub\'a bağlandı')}
+ catch(e){$('#ghMsg').textContent=String(e.code||e)}};
+$('#ghOut').onclick=async()=>{if(D.tr.size||D.meta){clearTimeout(D.timer);await flush()}ls.set('prova.gh',null);localStorage.removeItem('prova.gh');GH.cfg=null;GH.cur=null;Store.mode='local';S.id=null;ghUI();await Store.init();toast('Bağlantı kesildi; bu tarayıcıdaki şarkılar açıldı')};
+$('#ghCopy').onclick=async()=>{const L=Store.local().songs,ids=Object.keys(L).filter(k=>Object.values(L[k].tr||{}).some(x=>x));const m2=$('#ghMsg2');
+ if(!ids.length){m2.textContent='Bu tarayıcıda notası olan şarkı yok.';return}
+ let n=0;try{for(const k of ids){const id=S.songs[k]?k+'b':k;const meta={...defMeta(''),...L[k].meta};m2.textContent=`Kopyalanıyor ${++n}/${ids.length}: ${meta.title}`;
+  GH.cur={id,sha:null,meta,tr:{}};await GH.saveSong(id,null,L[k].tr);await GH.setIndex(idx=>{idx[id]=meta});S.songs[id]=meta}
+  m2.textContent=ids.length+' şarkı kopyalandı.';onSongs()}catch(e){m2.textContent='Durdu: '+(e.code||e)}};
+addEventListener('focus',()=>GH.poll());document.addEventListener('visibilitychange',()=>{if(!document.hidden)GH.poll()});setInterval(()=>{if(!document.hidden)GH.poll()},60000);
+strips();loadAll();Store.init().then(ghUI).catch(()=>{status('Kayıt açılamadı')});
 }
 </script>
 </body>
